@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="20"
+   height="20"
+   viewBox="0 0 24 24"
+   fill="none"
+   stroke="currentColor"
+   stroke-width="2"
+   stroke-linecap="round"
+   stroke-linejoin="round"
+   class="lucide lucide-house"
+   aria-hidden="true"
+   version="1.1"
+   id="svg6"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs10">
+    <linearGradient
+       id="mieszco">
+      <stop
+         style="stop-color:#4f39f6;stop-opacity:1;"
+         offset="0"
+         id="stop1007" />
+      <stop
+         style="stop-color:#7f22fe;stop-opacity:1;"
+         offset="1"
+         id="stop1005" />
+    </linearGradient>
+    <linearGradient
+       xlink:href="#mieszco"
+       id="linearGradient4015"
+       x1="0"
+       y1="12"
+       x2="24"
+       y2="12"
+       gradientUnits="userSpaceOnUse" />
+  </defs>
+  <rect
+     style="fill:url(#linearGradient4015);fill-opacity:1;stroke:none;stroke-width:9.6;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:22.2;stroke-opacity:1"
+     id="rect3984"
+     width="24"
+     height="24"
+     x="0"
+     y="0"
+     rx="4.8000002"
+     ry="4.8000002" />
+  <path
+     id="path4"
+     style="stroke:#ffffff;stroke-width:1.63407;stroke-opacity:1"
+     d="M 4.6466749,10.274704 A 1.6340722,1.6340722 0 0 1 5.2259535,9.0262724 L 10.945206,4.1240556 a 1.6340722,1.6340722 0 0 1 2.109588,0 l 5.719252,4.9022168 a 1.6340722,1.6340722 0 0 1 0.579279,1.2484316 v 7.353325 a 1.6340722,1.6340722 0 0 1 -1.634072,1.634072 H 6.2807471 A 1.6340722,1.6340722 0 0 1 4.6466749,17.628029 Z m 9.8044331,8.987397 v -6.536289 a 0.81703612,0.81703612 0 0 0 -0.817036,-0.817036 h -3.268144 a 0.81703612,0.81703612 0 0 0 -0.8170364,0.817036 v 6.536289" />
+</svg>
