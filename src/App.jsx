@@ -4,7 +4,7 @@ import {
     Phone, Mail, FileText, X, CheckCircle, AlertCircle,
     Edit2, AlertTriangle, Wallet, Zap, Droplet, Flame,
     ArrowLeft, Bell, TrendingUp, CheckSquare, Square, CreditCard,
-    Wrench, AlertOctagon, CheckCircle2, Clock
+    Wrench, AlertOctagon, CheckCircle2, Clock, Lock, LogOut, ShieldCheck
 } from 'lucide-react';
 
 const STORAGE_KEY = 'miesz_co_db_v3';
@@ -55,11 +55,11 @@ const Toast = ({ message, type, onClose }) => {
         return () => clearTimeout(timer);
     }, [onClose]);
 
-    const bg = type === 'success' ? 'bg-emerald-600' : 'bg-rose-600';
+    const bg = type === 'success' ? 'bg-emerald-600' : type === 'delete' ? 'bg-slate-800' : 'bg-rose-600';
     const Icon = type === 'success' ? CheckCircle : AlertCircle;
 
     return (
-        <div className={`fixed bottom-4 right-4 ${bg} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-fade-in-up z-50`}>
+        <div className={`fixed bottom-4 right-4 ${bg} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-in slide-in-from-bottom-5 duration-300 z-50`}>
             <Icon size={20} />
             <span className="font-medium">{message}</span>
         </div>
@@ -110,7 +110,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, title, message }) => {
     );
 };
 
-const PropertyFinancials = ({ property, onUpdate, showToast }) => {
+const PropertyFinancials = ({ property, onUpdate, showToast, isReadOnly = false }) => {
     const [activeTab, setActiveTab] = useState('bills');
     const [newBill, setNewBill] = useState({ type: 'Czynsz', amount: '', dueDate: '', description: '' });
     const [newMeter, setNewMeter] = useState({ type: 'Prąd', value: '', date: '', unit: 'kWh' });
@@ -155,11 +155,13 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
     };
 
     const toggleBillPaid = (billId) => {
+        if (isReadOnly) return;
         const updatedBills = bills.map(b => b.id === billId ? { ...b, isPaid: !b.isPaid } : b);
         onUpdate({ ...property, bills: updatedBills });
     };
 
     const resolveFault = (faultId) => {
+        if (isReadOnly) return;
         const updatedFaults = faults.map(f => f.id === faultId ? { ...f, status: 'Rozwiązany' } : f);
         onUpdate({ ...property, faults: updatedFaults });
         showToast('Oznaczono jako rozwiązane');
@@ -174,6 +176,10 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
 
     const sendReminder = () => {
         showToast(`Wysłano przypomnienie SMS na numer ${property.landlord.phone}`, 'success');
+    };
+
+    const handlePayment = () => {
+        showToast('Symulacja: Przekierowanie do bramki płatności...', 'success');
     };
 
     const MeterIcon = ({ type }) => {
@@ -223,18 +229,31 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
                     )}
                 </div>
 
-                <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-100 flex flex-col justify-center items-center text-center">
-                    <button
-                        onClick={sendReminder}
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors shadow-sm"
-                    >
-                        <Bell size={18} />
-                        Wyślij przypomnienie
-                    </button>
-                    <p className="text-xs text-indigo-400 mt-2">
-                        Email lub SMS do wynajmującego
-                    </p>
-                </div>
+                {!isReadOnly && (
+                    <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-100 flex flex-col justify-center items-center text-center">
+                        <button
+                            onClick={sendReminder}
+                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+                        >
+                            <Bell size={18} />
+                            Wyślij przypomnienie
+                        </button>
+                        <p className="text-xs text-indigo-400 mt-2">
+                            Email lub SMS do wynajmującego
+                        </p>
+                    </div>
+                )}
+                {isReadOnly && (
+                    <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 flex flex-col justify-center items-center text-center">
+                         <div className="text-emerald-700 font-medium flex items-center gap-2">
+                             <ShieldCheck size={24}/>
+                             Status Najemcy
+                         </div>
+                         <p className="text-xs text-emerald-600 mt-2">
+                             Masz dostęp do podglądu płatności i zgłaszania usterek.
+                         </p>
+                    </div>
+                )}
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -261,8 +280,8 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
 
                 <div className="p-6">
                     {activeTab === 'bills' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                            <div className="lg:col-span-2 space-y-4">
+                        <div className={`grid grid-cols-1 ${!isReadOnly ? 'lg:grid-cols-3' : ''} gap-8`}>
+                            <div className={`${!isReadOnly ? 'lg:col-span-2' : ''} space-y-4`}>
                                 <h4 className="font-bold text-slate-800 mb-4">Historia rachunków</h4>
                                 {bills.length === 0 ? (
                                     <div className="text-center py-8 text-slate-400 border-2 border-dashed rounded-lg">Brak zarejestrowanych rachunków</div>
@@ -271,7 +290,10 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
                                         {bills.map(bill => (
                                             <div key={bill.id} className={`flex items-center justify-between p-4 rounded-lg border ${bill.isPaid ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-white border-l-4 border-l-rose-500 border-y border-r border-slate-200 shadow-sm'}`}>
                                                 <div className="flex items-center gap-4">
-                                                    <button onClick={() => toggleBillPaid(bill.id)} className="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer">
+                                                    <button 
+                                                        onClick={() => toggleBillPaid(bill.id)} 
+                                                        className={`transition-colors ${isReadOnly ? 'cursor-default' : 'cursor-pointer hover:text-indigo-600 text-slate-400'}`}
+                                                    >
                                                         {bill.isPaid ? <CheckSquare size={24} className="text-emerald-500" /> : <Square size={24} />}
                                                     </button>
                                                     <div>
@@ -279,13 +301,26 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
                                                         <div className="text-xs text-slate-500">Termin: {bill.dueDate}</div>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-6">
+                                                <div className="flex items-center gap-4 sm:gap-6">
                                                     <div className={`font-mono font-medium ${bill.isPaid ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
                                                         {formatCurrency(bill.amount)}
                                                     </div>
-                                                    <button onClick={() => deleteBill(bill.id)} className="text-slate-300 hover:text-rose-500 cursor-pointer">
-                                                        <Trash2 size={16} />
-                                                    </button>
+                                                    
+                                                    {isReadOnly && !bill.isPaid && (
+                                                        <button 
+                                                            onClick={handlePayment}
+                                                            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-md hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200 cursor-pointer"
+                                                        >
+                                                            <CreditCard size={14} />
+                                                            Zapłać
+                                                        </button>
+                                                    )}
+
+                                                    {!isReadOnly && (
+                                                        <button onClick={() => deleteBill(bill.id)} className="text-slate-300 hover:text-rose-500 cursor-pointer">
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </div>
                                         ))}
@@ -293,55 +328,57 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
                                 )}
                             </div>
 
-                            <div className="bg-slate-50 p-5 rounded-xl border border-slate-100 h-fit">
-                                <h4 className="font-bold text-slate-800 mb-4">Nowy rachunek</h4>
-                                <form onSubmit={handleAddBill} className="space-y-3">
-                                    <select
-                                        className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        value={newBill.type}
-                                        onChange={e => setNewBill({...newBill, type: e.target.value})}
-                                    >
-                                        <option>Czynsz</option>
-                                        <option>Prąd</option>
-                                        <option>Gaz</option>
-                                        <option>Woda</option>
-                                        <option>Internet</option>
-                                        <option>Inne</option>
-                                    </select>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        placeholder="Kwota (PLN)"
-                                        className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        required
-                                        value={newBill.amount}
-                                        onChange={e => setNewBill({...newBill, amount: e.target.value})}
-                                    />
-                                    <input
-                                        type="date"
-                                        className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        required
-                                        value={newBill.dueDate}
-                                        onChange={e => setNewBill({...newBill, dueDate: e.target.value})}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Opis (opcjonalnie)"
-                                        className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        value={newBill.description}
-                                        onChange={e => setNewBill({...newBill, description: e.target.value})}
-                                    />
-                                    <button type="submit" className="w-full bg-indigo-600 text-white py-2 rounded font-medium hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer">
-                                        Dodaj do listy
-                                    </button>
-                                </form>
-                            </div>
+                            {!isReadOnly && (
+                                <div className="bg-slate-50 p-5 rounded-xl border border-slate-100 h-fit">
+                                    <h4 className="font-bold text-slate-800 mb-4">Nowy rachunek</h4>
+                                    <form onSubmit={handleAddBill} className="space-y-3">
+                                        <select
+                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                            value={newBill.type}
+                                            onChange={e => setNewBill({...newBill, type: e.target.value})}
+                                        >
+                                            <option>Czynsz</option>
+                                            <option>Prąd</option>
+                                            <option>Gaz</option>
+                                            <option>Woda</option>
+                                            <option>Internet</option>
+                                            <option>Inne</option>
+                                        </select>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            placeholder="Kwota (PLN)"
+                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                            required
+                                            value={newBill.amount}
+                                            onChange={e => setNewBill({...newBill, amount: e.target.value})}
+                                        />
+                                        <input
+                                            type="date"
+                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                            required
+                                            value={newBill.dueDate}
+                                            onChange={e => setNewBill({...newBill, dueDate: e.target.value})}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Opis (opcjonalnie)"
+                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                            value={newBill.description}
+                                            onChange={e => setNewBill({...newBill, description: e.target.value})}
+                                        />
+                                        <button type="submit" className="w-full bg-indigo-600 text-white py-2 rounded font-medium hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer">
+                                            Dodaj do listy
+                                        </button>
+                                    </form>
+                                </div>
+                            )}
                         </div>
                     )}
 
                     {activeTab === 'meters' && (
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                            <div className="lg:col-span-2">
+                        <div className={`grid grid-cols-1 ${!isReadOnly ? 'lg:grid-cols-3' : ''} gap-8`}>
+                            <div className={`${!isReadOnly ? 'lg:col-span-2' : ''}`}>
                                 <h4 className="font-bold text-slate-800 mb-4">Rejestr odczytów</h4>
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm text-left text-slate-600">
@@ -370,50 +407,52 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
                                     </table>
                                 </div>
                             </div>
-                            <div className="bg-slate-50 p-5 rounded-xl border border-slate-100 h-fit">
-                                <h4 className="font-bold text-slate-800 mb-4">Dodaj odczyt</h4>
-                                <form onSubmit={handleAddMeter} className="space-y-3">
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <select
-                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                            value={newMeter.type}
-                                            onChange={e => {
-                                                const unit = e.target.value === 'Woda' || e.target.value === 'Gaz' ? 'm3' : 'kWh';
-                                                setNewMeter({...newMeter, type: e.target.value, unit});
-                                            }}
-                                        >
-                                            <option>Prąd</option>
-                                            <option>Woda</option>
-                                            <option>Gaz</option>
-                                        </select>
+                            {!isReadOnly && (
+                                <div className="bg-slate-50 p-5 rounded-xl border border-slate-100 h-fit">
+                                    <h4 className="font-bold text-slate-800 mb-4">Dodaj odczyt</h4>
+                                    <form onSubmit={handleAddMeter} className="space-y-3">
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <select
+                                                className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                                value={newMeter.type}
+                                                onChange={e => {
+                                                    const unit = e.target.value === 'Woda' || e.target.value === 'Gaz' ? 'm3' : 'kWh';
+                                                    setNewMeter({...newMeter, type: e.target.value, unit});
+                                                }}
+                                            >
+                                                <option>Prąd</option>
+                                                <option>Woda</option>
+                                                <option>Gaz</option>
+                                            </select>
+                                            <input
+                                                type="text"
+                                                className="w-full p-2 rounded border border-slate-300 text-sm bg-slate-100 cursor-not-allowed"
+                                                readOnly
+                                                value={newMeter.unit}
+                                            />
+                                        </div>
                                         <input
-                                            type="text"
-                                            className="w-full p-2 rounded border border-slate-300 text-sm bg-slate-100 cursor-not-allowed"
-                                            readOnly
-                                            value={newMeter.unit}
+                                            type="number"
+                                            step="0.001"
+                                            placeholder="Wartość odczytu"
+                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                            required
+                                            value={newMeter.value}
+                                            onChange={e => setNewMeter({...newMeter, value: e.target.value})}
                                         />
-                                    </div>
-                                    <input
-                                        type="number"
-                                        step="0.001"
-                                        placeholder="Wartość odczytu"
-                                        className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        required
-                                        value={newMeter.value}
-                                        onChange={e => setNewMeter({...newMeter, value: e.target.value})}
-                                    />
-                                    <input
-                                        type="date"
-                                        className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-                                        required
-                                        value={newMeter.date}
-                                        onChange={e => setNewMeter({...newMeter, date: e.target.value})}
-                                    />
-                                    <button type="submit" className="w-full bg-indigo-600 text-white py-2 rounded font-medium hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer">
-                                        Zapisz odczyt
-                                    </button>
-                                </form>
-                            </div>
+                                        <input
+                                            type="date"
+                                            className="w-full p-2 rounded border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                                            required
+                                            value={newMeter.date}
+                                            onChange={e => setNewMeter({...newMeter, date: e.target.value})}
+                                        />
+                                        <button type="submit" className="w-full bg-indigo-600 text-white py-2 rounded font-medium hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer">
+                                            Zapisz odczyt
+                                        </button>
+                                    </form>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -432,24 +471,30 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
                                                         <div className="flex items-center gap-2">
                                                             <h5 className="font-bold text-slate-900">{fault.title}</h5>
                                                             <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${getPriorityColor(fault.priority)}`}>
-                                {fault.priority}
-                              </span>
+                                                                {fault.priority}
+                                                            </span>
                                                         </div>
                                                         <span className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                              <Clock size={12} /> {fault.date}
-                            </span>
+                                                            <Clock size={12} /> {fault.date}
+                                                        </span>
                                                     </div>
                                                     {fault.status === 'Otwarty' ? (
-                                                        <button
-                                                            onClick={() => resolveFault(fault.id)}
-                                                            className="text-xs flex items-center gap-1 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer font-medium"
-                                                        >
-                                                            <CheckCircle2 size={12} /> Rozwiąż
-                                                        </button>
+                                                        !isReadOnly ? (
+                                                            <button
+                                                                onClick={() => resolveFault(fault.id)}
+                                                                className="text-xs flex items-center gap-1 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer font-medium"
+                                                            >
+                                                                <CheckCircle2 size={12} /> Rozwiąż
+                                                            </button>
+                                                        ) : (
+                                                            <span className="text-xs flex items-center gap-1 bg-amber-50 text-amber-600 px-3 py-1.5 rounded-full border border-amber-200 font-medium">
+                                                                <Clock size={12} /> W toku
+                                                            </span>
+                                                        )
                                                     ) : (
                                                         <span className="text-xs flex items-center gap-1 bg-slate-100 text-slate-500 px-3 py-1.5 rounded-full border border-slate-200 font-medium">
-                              <CheckCircle2 size={12} /> Rozwiązany
-                            </span>
+                                                            <CheckCircle2 size={12} /> Rozwiązany
+                                                        </span>
                                                     )}
                                                 </div>
                                                 <p className="text-sm text-slate-600 mt-2 bg-slate-50 p-3 rounded border border-slate-100">
@@ -510,14 +555,164 @@ const PropertyFinancials = ({ property, onUpdate, showToast }) => {
     );
 };
 
+const LoginPage = ({ onLogin }) => {
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (username === 'rentier' && password === 'rentier') {
+            onLogin('landlord');
+        } else if (username === 'user' && password === 'user') {
+            onLogin('tenant');
+        } else {
+            setError('Nieprawidłowy login lub hasło');
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col md:flex-row">
+                <div className="w-full p-8 md:p-10">
+                    <div className="flex justify-center mb-8">
+                        <div className="bg-indigo-600 p-3 rounded-xl text-white shadow-lg shadow-indigo-200">
+                            <Home size={32} />
+                        </div>
+                    </div>
+                    
+                    <h2 className="text-2xl font-bold text-center text-slate-900 mb-1">
+                        Witaj w <span className="text-indigo-600">miesz.co</span>
+                    </h2>
+                    <p className="text-slate-500 text-center text-sm mb-8">Zaloguj się do swojego konta</p>
+
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Użytkownik</label>
+                            <div className="relative">
+                                <User className="absolute left-3 top-2.5 text-slate-400" size={18} />
+                                <input 
+                                    type="text" 
+                                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                                    placeholder="np. rentier lub user"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Hasło</label>
+                            <div className="relative">
+                                <Lock className="absolute left-3 top-2.5 text-slate-400" size={18} />
+                                <input 
+                                    type="password" 
+                                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                                    placeholder="•••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        {error && (
+                            <div className="text-rose-500 text-sm text-center bg-rose-50 py-2 rounded-lg border border-rose-100 animate-in fade-in slide-in-from-top-1">
+                                {error}
+                            </div>
+                        )}
+
+                        <button 
+                            type="submit"
+                            className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white py-2.5 rounded-lg font-semibold shadow-md hover:shadow-lg hover:from-indigo-700 hover:to-violet-700 transition-all transform active:scale-95 mt-2"
+                        >
+                            Zaloguj się
+                        </button>
+                    </form>
+                    
+                    <div className="mt-6 text-center text-xs text-slate-400">
+                        <p>Dostęp testowy:</p>
+                        <p>Rentier: rentier / rentier</p>
+                        <p>Najemca: user / user</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const TenantDashboard = ({ properties, onLogout, onUpdate, showToast }) => {
+    const myProperty = properties.length > 0 ? properties[0] : null;
+
+    return (
+        <div className="min-h-screen bg-slate-50">
+             <nav className="bg-white border-b border-slate-200 sticky top-0 z-30">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex justify-between h-16">
+                        <div className="flex items-center gap-3">
+                            <div className="bg-indigo-600 p-2 rounded-lg text-white">
+                                <User size={20} />
+                            </div>
+                            <span className="text-xl font-bold text-slate-800">Panel Najemcy</span>
+                        </div>
+                        <button onClick={onLogout} className="flex items-center gap-2 text-slate-500 hover:text-indigo-600 transition-colors">
+                            <LogOut size={18} />
+                            <span className="hidden sm:inline">Wyloguj</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <main className="max-w-4xl mx-auto px-4 py-8">
+                {myProperty ? (
+                    <div className="space-y-6">
+                         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                            <h1 className="text-2xl font-bold text-slate-900">{myProperty.name}</h1>
+                            <p className="text-slate-500 flex items-center gap-2 mt-1">
+                                <Home size={18} /> {myProperty.address}
+                            </p>
+                            <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-4 sm:gap-8">
+                                <div>
+                                    <span className="text-xs font-bold uppercase text-slate-400">Właściciel</span>
+                                    <p className="font-medium">{myProperty.landlord.firstName} {myProperty.landlord.lastName}</p>
+                                </div>
+                                <div>
+                                    <span className="text-xs font-bold uppercase text-slate-400">Kontakt</span>
+                                    <p className="font-medium">{myProperty.landlord.phone}</p>
+                                </div>
+                                <div>
+                                    <span className="text-xs font-bold uppercase text-slate-400">Email</span>
+                                    <p className="font-medium">{myProperty.landlord.email}</p>
+                                </div>
+                            </div>
+                         </div>
+
+                         <PropertyFinancials 
+                            property={myProperty} 
+                            onUpdate={onUpdate} 
+                            showToast={showToast} 
+                            isReadOnly={true}
+                        />
+                    </div>
+                ) : (
+                    <div className="text-center py-20 bg-white rounded-xl border-dashed border-2 border-slate-200">
+                        <Home size={48} className="mx-auto text-slate-300 mb-4" />
+                        <h3 className="text-lg font-medium text-slate-900">Brak przypisanej nieruchomości</h3>
+                        <p className="text-slate-500">Skontaktuj się z właścicielem w celu przypisania dostępu.</p>
+                    </div>
+                )}
+            </main>
+        </div>
+    );
+};
+
 export default function App() {
+    const [currentUser, setCurrentUser] = useState(null);
     const [properties, setProperties] = useState([]);
+    
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [toast, setToast] = useState(null);
     const [currentView, setCurrentView] = useState('dashboard');
     const [selectedPropertyId, setSelectedPropertyId] = useState(null);
-
     const [editingId, setEditingId] = useState(null);
     const [deleteModal, setDeleteModal] = useState({ isOpen: false, id: null });
     const [formData, setFormData] = useState(initialFormState);
@@ -545,6 +740,16 @@ export default function App() {
     const handlePropertyUpdate = (updatedProperty) => {
         const newData = properties.map(p => p.id === updatedProperty.id ? updatedProperty : p);
         updateStorage(newData);
+    };
+
+    const handleLogin = (role) => {
+        setCurrentUser(role);
+        setCurrentView('dashboard');
+        setSelectedPropertyId(null);
+    };
+
+    const handleLogout = () => {
+        setCurrentUser(null);
     };
 
     const handleOpenCreate = () => {
@@ -627,6 +832,24 @@ export default function App() {
             properties.find(p => p.id === selectedPropertyId),
         [properties, selectedPropertyId]);
 
+    if (!currentUser) {
+        return <LoginPage onLogin={handleLogin} />;
+    }
+
+    if (currentUser === 'tenant') {
+        return (
+            <>
+                <TenantDashboard 
+                    properties={properties} 
+                    onLogout={handleLogout} 
+                    onUpdate={handlePropertyUpdate}
+                    showToast={showToast}
+                />
+                {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+            </>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-100">
             <nav className="bg-white border-b border-slate-200 sticky top-0 z-30">
@@ -637,11 +860,11 @@ export default function App() {
                                 <Home size={20} />
                             </div>
                             <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600 tracking-tight">
-                miesz.co
-              </span>
+                                miesz.co
+                            </span>
                         </div>
-                        {currentView === 'dashboard' && (
-                            <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-4">
+                            {currentView === 'dashboard' && (
                                 <div className="hidden md:flex items-center bg-slate-100 rounded-lg px-3 py-2 border border-transparent focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 transition-all">
                                     <Search size={18} className="text-slate-400" />
                                     <input
@@ -652,6 +875,8 @@ export default function App() {
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                     />
                                 </div>
+                            )}
+                            {currentView === 'dashboard' && (
                                 <button
                                     onClick={handleOpenCreate}
                                     className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-indigo-200 active:scale-95 cursor-pointer"
@@ -659,8 +884,11 @@ export default function App() {
                                     <Plus size={18} />
                                     <span className="hidden sm:inline">Nowa nieruchomość</span>
                                 </button>
-                            </div>
-                        )}
+                            )}
+                            <button onClick={handleLogout} className="text-slate-500 hover:text-slate-800 ml-2" title="Wyloguj">
+                                <LogOut size={20} />
+                            </button>
+                        </div>
                     </div>
                 </div>
             </nav>
